@@ -50,15 +50,17 @@ function syncRecord() {
 
 function renderScore() {
   const current = multiplier();
-  element('best-stat').textContent = record ? `${record}×` : '—';
+  const finished = round.index === puzzles.length;
+  const awardFactor = finished ? round.history[0].points / BASE_POINTS : current;
+  element('best-stat').textContent = record;
   element('best-note').textContent = record > 0 && record === round.best ? 'Personal best · matched' : 'Personal best';
   element('score').textContent = number.format(round.score);
-  element('factor').textContent = `${BASE_POINTS} base × ${current}`;
-  element('award').textContent = `+${number.format(BASE_POINTS * current)} pts`;
-  element('multiplier').textContent = `${current}×`;
+  element('factor').textContent = `${finished ? 'Last' : 'Next'} · ${BASE_POINTS} × ${awardFactor}`;
+  element('award').textContent = `+${number.format(BASE_POINTS * awardFactor)} pts`;
+  element('streak-count').textContent = round.streak;
 }
 
-function updateClock(now = Date.now()) {
+function updateClock(now = performance.now()) {
   if (round.deadline !== null && now >= round.deadline) {
     const drops = 1 + Math.floor((now - round.deadline) / STREAK_WINDOW);
     round.streak = Math.max(0, round.streak - drops);
@@ -66,22 +68,15 @@ function updateClock(now = Date.now()) {
     renderScore();
   }
 
-  const remaining = round.confirmed !== null
-    ? STREAK_WINDOW
-    : round.deadline === null ? null : Math.max(0, round.deadline - now);
-  const finished = round.index === puzzles.length;
+  const remaining = round.deadline === null ? null : round.deadline - now;
   element('clock').textContent = remaining === null ? '—' : `${Math.ceil(remaining / 1000)}s`;
   element('clock-fill').style.width = remaining === null ? '0%' : `${remaining / STREAK_WINDOW * 100}%`;
   element('streak-card').classList.toggle('low', remaining !== null && remaining < 2_000);
-  element('next-drop').textContent = round.confirmed !== null
-    ? 'Next puzzle'
-    : finished
-    ? 'Edition complete'
-    : remaining === null
-      ? 'Starts on next solve'
-      : round.streak > 1
-        ? `${multiplier()}× → ${multiplier(round.streak - 1)}×`
-        : '1× · base points';
+  if (remaining !== null) {
+    element('next-drop').textContent = `${round.streak} → ${round.streak - 1} streak`;
+  } else {
+    element('next-drop').textContent = round.index === puzzles.length ? 'Edition complete' : 'Starts on solve';
+  }
 }
 
 function renderSelection() {
@@ -94,18 +89,16 @@ function renderSelection() {
     view.tileGroup.setAttribute('aria-label', hasLetter
       ? `${view.left}${round.selected}${view.right}`
       : `${view.left}, blank, ${view.right}`);
-    view.feedback.classList.toggle('matched', matched);
-    view.feedback.textContent = matched ? '✓ Matched' : hasLetter ? 'Read the clue' : '';
   }
 
   for (const key of element('keys').querySelectorAll('button')) {
     key.setAttribute('aria-pressed', String(key.textContent === round.selected));
-    key.disabled = matched;
+    key.setAttribute('aria-disabled', String(matched));
   }
   element('feedback').classList.toggle('earned', matched);
   element('feedback').textContent = matched
     ? `All clues matched · +${number.format(round.confirmed)} pts!`
-    : hasLetter ? 'Try another vowel.' : 'Choose a vowel to fill every linked tile.';
+    : hasLetter ? `${round.selected} doesn’t fit every clue. Try another vowel.` : 'Choose a vowel to fill every linked tile.';
 }
 
 function selectLetter(letter) {
@@ -116,15 +109,21 @@ function selectLetter(letter) {
   else renderSelection();
 }
 
-function createRow([left, right, clue], index) {
+function createRow([left, right, clue]) {
   const row = element('word-template').content.firstElementChild.cloneNode(true);
   const tileGroup = row.querySelector('.tiles');
-  const [leftTile, shared, rightTile] = tileGroup.children;
-  leftTile.textContent = left;
-  rightTile.textContent = right;
-  row.querySelector('.clue-number').textContent = `Clue ${index + 1}`;
+  const tiles = [...left, '', ...right].map((letter) => {
+    const tile = document.createElement('span');
+    tile.className = 'tile';
+    tile.textContent = letter;
+    return tile;
+  });
+  const shared = tiles[left.length];
+  shared.classList.add('shared');
+  tiles[0].style.gridColumnStart = String(6 - left.length);
+  tileGroup.append(...tiles);
   row.querySelector('.clue-text').textContent = clue;
-  return { row, left, right, tileGroup, shared, feedback: row.querySelector('.clue-feedback') };
+  return { row, left, right, tileGroup, shared };
 }
 
 function closeHint() {
@@ -146,7 +145,7 @@ function renderPuzzle() {
   element('hint').disabled = !puzzle;
   closeHint();
   if (!puzzle) {
-    element('result').textContent = `${number.format(round.score)} points · Best this round ${round.best}×`;
+    element('result').textContent = `${number.format(round.score)} points · Best streak this round ${round.best}`;
     element('restart').focus();
     return;
   }
@@ -169,7 +168,7 @@ function renderHistory() {
 }
 
 function confirmMatch(puzzle) {
-  const now = Date.now();
+  const now = performance.now();
   updateClock(now);
   const points = BASE_POINTS * multiplier();
   round.score += points;
@@ -181,7 +180,7 @@ function confirmMatch(puzzle) {
     points,
   });
   round.confirmed = points;
-  round.deadline = null;
+  round.deadline = now + STREAK_WINDOW;
   renderScore();
   renderHistory();
   renderSelection();
@@ -191,10 +190,10 @@ function confirmMatch(puzzle) {
     round.index++;
     round.selected = null;
     round.confirmed = null;
-    round.deadline = round.index < puzzles.length ? Date.now() + STREAK_WINDOW : null;
+    if (round.index === puzzles.length) round.deadline = null;
     renderPuzzle();
+    renderScore();
     updateClock();
-    if (round.index < puzzles.length) element('keys').firstElementChild.focus();
   }, MATCH_HOLD);
 }
 
@@ -229,7 +228,7 @@ element('hint').addEventListener('click', () => {
   element('hint').textContent = opening ? 'Hide hint' : 'Show a hint';
 });
 window.addEventListener('keydown', (event) => {
-  if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || round.index >= puzzles.length) return;
+  if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || event.isComposing) return;
   const letter = event.key.toUpperCase();
   if (VOWELS.includes(letter)) selectLetter(letter);
 });

@@ -20,26 +20,26 @@
         <div class="stats" aria-label="Score, record, and streak">
           <section class="stat best" aria-label="Best streak">
             <span class="eyebrow">Best streak</span>
-            <strong id="best-stat">—</strong>
+            <strong id="best-stat">0</strong>
             <small id="best-note">Personal best</small>
           </section>
           <section class="stat score" aria-label="Score">
             <span class="eyebrow">Score</span>
             <strong id="score">0</strong>
-            <div class="points" aria-label="Points for the next correct answer">
-              <span id="factor">100 base × 1</span>
+            <div class="points">
+              <span id="factor">Next · 100 × 1</span>
               <b id="award">+100 pts</b>
             </div>
           </section>
-          <section class="streak" id="streak-card" aria-label="Active streak multiplier">
+          <section class="streak" id="streak-card" aria-label="Active streak">
             <div class="streak-value">
               <span class="eyebrow">Streak</span>
-              <strong id="multiplier">1×</strong>
+              <strong id="streak-count">0</strong>
             </div>
             <div class="streak-countdown">
               <div><span>Next drop</span><b id="clock">—</b></div>
               <div class="track" aria-hidden="true"><div id="clock-fill"></div></div>
-              <small id="next-drop">Starts on first solve</small>
+              <small id="next-drop">Starts on solve</small>
             </div>
           </section>
         </div>
@@ -62,7 +62,7 @@
 
         <div class="finished" id="finished" hidden>
           <p class="press-label-static">Edition complete</p>
-          <h2>All ten puzzles printed.</h2>
+          <h2>All ten puzzles solved.</h2>
           <p id="result"></p>
           <button type="button" id="restart" class="primary">Play again</button>
         </div>
@@ -72,7 +72,7 @@
         <section class="card">
           <h2>How to play</h2>
           <p>Choose one vowel to fill every linked tile. When every word matches, the next puzzle opens automatically.</p>
-          <p class="help-line">Each solve raises your multiplier. Every 8 seconds it drops one step. You can keep playing at your own pace.</p>
+          <p class="help-line">Your current streak multiplies the next solve’s 100 points, with a minimum of ×1. A solve adds one to your streak, and each 8 seconds of waiting takes one away. The puzzle stays open.</p>
           <button type="button" id="hint" class="hint" aria-expanded="false" aria-controls="hint-text">Show a hint</button>
           <p id="hint-text" class="hint-text" hidden></p>
           <p class="keyboard">Keyboard <kbd>A E I O U</kbd></p>
@@ -87,13 +87,9 @@
   </main>
   <template id="word-template">
     <div class="word-row">
-      <div class="tiles" role="group">
-        <span class="tile"></span><span class="tile shared"></span><span class="tile"></span>
-      </div>
+      <div class="tiles" role="img"></div>
       <div class="clue">
-        <span class="clue-number eyebrow"></span>
         <p class="clue-text"></p>
-        <p class="clue-feedback"></p>
       </div>
     </div>
   </template>

@@ -127,15 +127,15 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--gold); ou
 }
 .press-label, .press-label-static { color: var(--gold); text-transform: uppercase; font-size: 11px; font-weight: 700; letter-spacing: .06em; }
 .press-label { position: absolute; top: 0; left: 15px; padding: 4px 8px; border: 1px solid #be9a6c; border-top: 0; border-radius: 0 0 4px 4px; background: #3b294b; }
-.word-stack { max-width: 555px; margin: auto; }
-.word-row { display: grid; grid-template-columns: minmax(132px, 1fr) minmax(0, .95fr); gap: 17px; align-items: center; padding: 5px 0; }
+.word-stack { max-width: 650px; margin: auto; }
+.word-row { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: 14px; align-items: center; padding: 6px 0; }
 .tiles {
   display: grid;
-  grid-template-columns: repeat(3, minmax(33px, 49px));
+  grid-template-columns: repeat(11, minmax(0, 34px));
   align-content: center;
   align-self: stretch;
   justify-content: center;
-  gap: 6px;
+  gap: 4px;
   position: relative;
 }
 .tile {
@@ -146,23 +146,23 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--gold); ou
   position: relative;
   border-radius: 6px;
   background: #ffffff1c;
-  font: 690 31px/1 var(--mono);
+  font: 700 22px/1 var(--mono);
 }
 .tile.shared { background: var(--gold); color: var(--dark-ink); box-shadow: 0 0 14px #efbe6a38; }
-.tile.shared.blank { background: #ffffff1c; box-shadow: none; }
-.has-selection .word-row:not(:last-child) .tiles::after, .has-selection .word-row:not(:first-child) .tiles::before {
+.tile.shared.blank { border: 1px dashed #e4b976; background: #2d1d46; box-shadow: none; }
+.word-row:not(:last-child) .tiles::after, .word-row:not(:first-child) .tiles::before {
   content: "";
   position: absolute;
   left: calc(50% - .5px);
   width: 1px;
+  background: #d9ab7060;
+}
+.has-selection .word-row .tiles::after, .has-selection .word-row .tiles::before {
   background: #f8d086b3;
 }
-.word-row:not(:last-child) .tiles::after { top: 50%; bottom: -5px; }
-.word-row:not(:first-child) .tiles::before { top: -5px; bottom: 50%; }
-.clue-number { font-size: 9px; color: #e3cfee; }
-.clue-text { margin-top: 2px; font-size: 14px; font-weight: 660; line-height: 1.25; }
-.clue-feedback { margin-top: 3px; min-height: 13px; font-size: 11px; line-height: 1.2; color: #e1cfe9; }
-.clue-feedback.matched { color: var(--soft-gold); }
+.word-row:not(:last-child) .tiles::after { top: 50%; bottom: -6px; }
+.word-row:not(:first-child) .tiles::before { top: -6px; bottom: 50%; }
+.clue-text { font-size: 14px; font-weight: 660; line-height: 1.3; }
 
 .console { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 11px; padding: 14px 15px; }
 .keys { display: flex; gap: 5px; }
@@ -175,6 +175,8 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--gold); ou
   font: 690 18px/1 var(--mono);
 }
 .key[aria-pressed="true"] { background: var(--gold); color: var(--dark-ink); }
+.key[aria-disabled="true"] { cursor: default; }
+.key[aria-disabled="false"][aria-pressed="false"]:hover { background: #60466f; }
 .feedback { color: var(--soft-gold); font-size: 12px; line-height: 1.25; text-align: center; }
 .feedback.earned { font-weight: 700; }
 .primary {
@@ -254,11 +256,10 @@ kbd { color: var(--ink); font: 650 10px/1 var(--mono); }
   .progress span { width: 7px; }
   .press { margin-inline: 7px; padding: 25px 10px 9px; }
   .press-label { left: 10px; }
-  .word-row { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 9px; }
-  .tiles { grid-template-columns: repeat(3, minmax(0, 39px)); gap: 4px; }
-  .tile { font-size: 23px; }
+  .word-row { grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); gap: 9px; }
+  .tiles { grid-template-columns: repeat(11, minmax(0, 24px)); gap: 2px; }
+  .tile { border-radius: 3px; font-size: clamp(10px, 2.7vw, 16px); }
   .clue-text { font-size: 12px; }
-  .clue-feedback { font-size: 10px; }
   .console { grid-template-columns: 1fr; padding: 11px 9px; gap: 8px; }
   .keys { justify-content: center; }
   .primary { width: 100%; }
