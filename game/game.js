@@ -48,15 +48,29 @@ function syncRecord() {
   }
 }
 
+function renderBreakdown(id, factor, points) {
+  const [description, formula, award] = element(id).children;
+  if (points === undefined) {
+    description.textContent = 'No correct choice yet.';
+    formula.textContent = '';
+    award.textContent = '—';
+    return;
+  }
+  const earned = number.format(points);
+  description.textContent = `${BASE_POINTS} base points. Streak multiplier ${factor}. ${earned} points.`;
+  formula.textContent = `${BASE_POINTS} × ${factor} =`;
+  award.textContent = `${earned} pts`;
+}
+
 function renderScore() {
-  const current = multiplier();
-  const finished = round.index === puzzles.length;
-  const awardFactor = finished ? round.history[0].points / BASE_POINTS : current;
+  const nextFactor = multiplier();
+  const lastSolve = round.history[0];
   element('best-stat').textContent = record;
   element('best-note').textContent = record > 0 && record === round.best ? 'Personal best · matched' : 'Personal best';
   element('score').textContent = number.format(round.score);
-  element('factor').textContent = `${finished ? 'Last' : 'Next'} · ${BASE_POINTS} × ${awardFactor}`;
-  element('award').textContent = `+${number.format(BASE_POINTS * awardFactor)} pts`;
+  element('next-points').hidden = round.history.length === puzzles.length;
+  renderBreakdown('next-breakdown', nextFactor, BASE_POINTS * nextFactor);
+  renderBreakdown('last-breakdown', lastSolve?.factor, lastSolve?.points);
   element('streak-count').textContent = round.streak;
 }
 
@@ -79,6 +93,14 @@ function updateClock(now = performance.now()) {
   }
 }
 
+function announce(message) {
+  element('game-announcement').textContent = message;
+}
+
+function describePuzzle() {
+  return `${element('puzzle-title').textContent}. ${rowViews.length} words.`;
+}
+
 function renderSelection() {
   const matched = round.confirmed !== null;
   const hasLetter = round.selected !== null;
@@ -86,9 +108,10 @@ function renderSelection() {
   for (const view of rowViews) {
     view.shared.textContent = round.selected ?? '';
     view.shared.classList.toggle('blank', !hasLetter);
-    view.tileGroup.setAttribute('aria-label', hasLetter
+    const pattern = hasLetter
       ? `${view.left}${round.selected}${view.right}`
-      : `${view.left}, blank, ${view.right}`);
+      : `${view.left}, blank, ${view.right}`;
+    view.tileGroup.setAttribute('aria-label', `${view.name}. ${pattern}`);
   }
 
   for (const key of element('keys').querySelectorAll('button')) {
@@ -105,12 +128,17 @@ function selectLetter(letter) {
   const puzzle = puzzles[round.index];
   if (!puzzle || round.confirmed !== null || !VOWELS.includes(letter)) return;
   round.selected = letter;
-  if (letter === puzzle.answer) confirmMatch(puzzle);
-  else renderSelection();
+  if (letter === puzzle.answer) {
+    confirmMatch(puzzle);
+  } else {
+    renderSelection();
+    announce(element('feedback').textContent);
+  }
 }
 
-function createRow([left, right, clue]) {
+function createRow([left, right, clue], index) {
   const row = element('word-template').content.firstElementChild.cloneNode(true);
+  const name = `Word ${index + 1}`;
   const tileGroup = row.querySelector('.tiles');
   const tiles = [...left, '', ...right].map((letter) => {
     const tile = document.createElement('span');
@@ -122,14 +150,27 @@ function createRow([left, right, clue]) {
   shared.classList.add('shared');
   tiles[0].style.gridColumnStart = String(6 - left.length);
   tileGroup.append(...tiles);
+  row.querySelector('.word-label').textContent = name;
   row.querySelector('.clue-text').textContent = clue;
-  return { row, left, right, tileGroup, shared };
+  return { row, name, left, right, tileGroup, shared };
 }
 
-function closeHint() {
-  element('hint-text').hidden = true;
-  element('hint').setAttribute('aria-expanded', 'false');
-  element('hint').textContent = 'Show a hint';
+function setPuzzleHint(open) {
+  element('hint-text').hidden = !open;
+  element('hint').setAttribute('aria-expanded', String(open));
+  element('hint').textContent = open ? 'Hide puzzle hint' : 'Show puzzle hint';
+}
+
+function resetHints(puzzle) {
+  element('hints').hidden = !puzzle;
+  setPuzzleHint(false);
+  element('hint-text').textContent = puzzle?.hint ?? '';
+  for (const [index, button] of wordHintButtons.entries()) {
+    button.hidden = index >= (puzzle?.rows.length ?? 0);
+    button.setAttribute('aria-expanded', 'false');
+  }
+  element('word-hint-text').hidden = true;
+  element('word-hint-text').textContent = '';
 }
 
 function renderPuzzle() {
@@ -142,8 +183,7 @@ function renderPuzzle() {
   }
   element('puzzle').hidden = !puzzle;
   element('finished').hidden = Boolean(puzzle);
-  element('hint').disabled = !puzzle;
-  closeHint();
+  resetHints(puzzle);
   if (!puzzle) {
     element('result').textContent = `${number.format(round.score)} points · Best streak this round ${round.best}`;
     element('restart').focus();
@@ -151,7 +191,6 @@ function renderPuzzle() {
   }
   rowViews = puzzle.rows.map(createRow);
   element('words').replaceChildren(...rowViews.map((view) => view.row));
-  element('hint-text').textContent = puzzle.hint;
   renderSelection();
 }
 
@@ -170,13 +209,15 @@ function renderHistory() {
 function confirmMatch(puzzle) {
   const now = performance.now();
   updateClock(now);
-  const points = BASE_POINTS * multiplier();
+  const factor = multiplier();
+  const points = BASE_POINTS * factor;
   round.score += points;
   round.streak++;
   round.best = Math.max(round.best, round.streak);
   syncRecord();
   round.history.unshift({
     words: puzzle.rows.map(([left, right]) => left + puzzle.answer + right),
+    factor,
     points,
   });
   round.confirmed = points;
@@ -194,6 +235,11 @@ function confirmMatch(puzzle) {
     renderPuzzle();
     renderScore();
     updateClock();
+    if (round.index === puzzles.length) {
+      announce(`All ${puzzles.length} puzzles solved. Total score ${number.format(round.score)} points. Best streak ${round.best}.`);
+    } else {
+      announce(`Puzzle ${round.index} solved for ${number.format(points)} points. ${describePuzzle()}`);
+    }
   }, MATCH_HOLD);
 }
 
@@ -217,15 +263,38 @@ for (const _ of puzzles) {
   element('progress').append(document.createElement('span'));
 }
 
+const wordHintButtons = Array.from({ length: Math.max(...puzzles.map((puzzle) => puzzle.rows.length)) }, (_, index) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'word-hint';
+  button.textContent = `Word ${index + 1}`;
+  button.setAttribute('aria-controls', 'word-hint-text');
+  button.addEventListener('click', () => {
+    const opening = button.getAttribute('aria-expanded') === 'false';
+    for (const choice of wordHintButtons) {
+      choice.setAttribute('aria-expanded', String(choice === button && opening));
+    }
+    const hint = element('word-hint-text');
+    hint.hidden = !opening;
+    if (opening) {
+      const [, , , secondClue] = puzzles[round.index].rows[index];
+      hint.textContent = `${button.textContent}. ${secondClue}`;
+      announce(hint.textContent);
+    }
+  });
+  return button;
+});
+element('word-hints').append(...wordHintButtons);
+
 element('restart').addEventListener('click', () => {
   startRound();
   element('keys').firstElementChild.focus();
+  announce(`New game. ${describePuzzle()}`);
 });
 element('hint').addEventListener('click', () => {
   const opening = element('hint-text').hidden;
-  element('hint-text').hidden = !opening;
-  element('hint').setAttribute('aria-expanded', String(opening));
-  element('hint').textContent = opening ? 'Hide hint' : 'Show a hint';
+  setPuzzleHint(opening);
+  if (opening) announce(`Puzzle hint. ${element('hint-text').textContent}`);
 });
 window.addEventListener('keydown', (event) => {
   if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || event.isComposing) return;

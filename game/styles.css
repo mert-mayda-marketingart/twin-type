@@ -14,6 +14,17 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
 body {
   min-height: 100vh;
   margin: 0;
@@ -62,14 +73,23 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--gold); ou
 .stat.best > strong { color: #f0d0a0; }
 .points {
   display: grid;
-  gap: 2px;
-  margin-top: 2px;
-  padding-top: 4px;
-  border-top: 1px solid #796785;
+  gap: 4px;
+  margin: 2px 0 0;
   color: #e8cfac;
   font-size: 10px;
   line-height: 1.12;
 }
+.points > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2px 6px;
+  padding-top: 4px;
+  border-top: 1px solid #796785;
+}
+.points dt { font-weight: 650; }
+.points dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 5px; margin: 0; }
 .points b { color: var(--soft-gold); font: 730 13px/1.1 var(--mono); }
 
 .streak {
@@ -162,6 +182,7 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--gold); ou
 }
 .word-row:not(:last-child) .tiles::after { top: 50%; bottom: -6px; }
 .word-row:not(:first-child) .tiles::before { top: -6px; bottom: 50%; }
+.word-label { display: block; margin-bottom: 2px; }
 .clue-text { font-size: 14px; font-weight: 660; line-height: 1.3; }
 
 .console { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 11px; padding: 14px 15px; }
@@ -195,11 +216,8 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--gold); ou
 .card h2, .card summary { font-size: 15px; font-weight: 690; }
 .card p { margin-top: 5px; color: var(--muted); font-size: 12px; line-height: 1.45; }
 .card p.help-line { margin-top: 8px; }
-.hint {
-  display: block;
-  width: 100%;
+.hint, .word-hint {
   min-height: 44px;
-  margin-top: 10px;
   padding: 6px 10px;
   border: 1px solid #634e74;
   border-radius: 7px;
@@ -208,9 +226,13 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--gold); ou
   text-align: left;
   font-weight: 670;
 }
-.hint::after { float: right; content: "+"; }
-.hint[aria-expanded="true"]::after { content: "−"; }
-.hint:disabled { opacity: .7; }
+.hint { display: block; width: 100%; margin-top: 7px; }
+.hint::after { float: right; content: "+" / ""; }
+.hint[aria-expanded="true"]::after { content: "−" / ""; }
+.word-hints { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 5px; }
+.word-hint { text-align: center; font-size: 13px; }
+.word-hint[aria-expanded="true"] { background: var(--gold); color: var(--dark-ink); }
+.card .hint-label { margin-top: 10px; }
 .card .hint-text { padding-left: 8px; border-left: 2px solid #bc986a; }
 .card .keyboard { margin-top: 12px; font-size: 10px; }
 kbd { color: var(--ink); font: 650 10px/1 var(--mono); }
@@ -238,7 +260,7 @@ kbd { color: var(--ink); font: 650 10px/1 var(--mono); }
   .brand p { font-size: 12px; }
   .logo { width: 42px; height: 42px; }
   .layout { grid-template-columns: 1fr; gap: 11px; }
-  .stats { gap: 4px; margin: 8px 7px 0; }
+  .stats { grid-template-columns: minmax(0, .9fr) minmax(0, 1.2fr) minmax(0, 1.9fr); gap: 4px; margin: 8px 7px 0; }
   .stat { padding: 6px 5px; }
   .stat > strong { font-size: 18px; }
   .eyebrow { font-size: 9px; letter-spacing: .03em; }
@@ -264,5 +286,5 @@ kbd { color: var(--ink); font: 650 10px/1 var(--mono); }
   .keys { justify-content: center; }
   .primary { width: 100%; }
   .finished .primary { max-width: 230px; }
-  .card .keyboard { display: none; }
+  .hint-card { grid-row: 1; }
 }

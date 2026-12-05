@@ -26,10 +26,24 @@
           <section class="stat score" aria-label="Score">
             <span class="eyebrow">Score</span>
             <strong id="score">0</strong>
-            <div class="points">
-              <span id="factor">Next · 100 × 1</span>
-              <b id="award">+100 pts</b>
-            </div>
+            <dl class="points">
+              <div id="next-points">
+                <dt>Next solve</dt>
+                <dd id="next-breakdown">
+                  <span class="visually-hidden">100 base points. Streak multiplier 1. 100 points.</span>
+                  <span id="factor" aria-hidden="true">100 × 1 =</span>
+                  <b id="award" aria-hidden="true">100 pts</b>
+                </dd>
+              </div>
+              <div>
+                <dt>Last solve</dt>
+                <dd id="last-breakdown">
+                  <span class="visually-hidden">No correct choice yet.</span>
+                  <span id="last-factor" aria-hidden="true"></span>
+                  <b id="last-award" aria-hidden="true">—</b>
+                </dd>
+              </div>
+            </dl>
           </section>
           <section class="streak" id="streak-card" aria-label="Active streak">
             <div class="streak-value">
@@ -56,7 +70,7 @@
           </div>
           <div class="console">
             <div id="keys" class="keys" role="group" aria-label="Choose the shared vowel"></div>
-            <p id="feedback" class="feedback" role="status">Choose a vowel to fill every linked tile.</p>
+            <p id="feedback" class="feedback">Choose a vowel to fill every linked tile.</p>
           </div>
         </div>
 
@@ -66,16 +80,24 @@
           <p id="result"></p>
           <button type="button" id="restart" class="primary">Play again</button>
         </div>
+        <p id="game-announcement" class="visually-hidden" role="status" aria-atomic="true"></p>
       </section>
 
-      <aside class="sidebar" aria-label="Help and print history">
+      <aside class="sidebar" aria-label="Help, hints, and print history">
         <section class="card">
           <h2>How to play</h2>
           <p>Choose one vowel to fill every linked tile. When every word matches, the next puzzle opens automatically.</p>
           <p class="help-line">Your current streak multiplies the next solve’s 100 points, with a minimum of ×1. A solve adds one to your streak, and each 8 seconds of waiting takes one away. The puzzle stays open.</p>
-          <button type="button" id="hint" class="hint" aria-expanded="false" aria-controls="hint-text">Show a hint</button>
-          <p id="hint-text" class="hint-text" hidden></p>
           <p class="keyboard">Keyboard <kbd>A E I O U</kbd></p>
+        </section>
+        <section class="card hint-card" id="hints" aria-labelledby="hints-title">
+          <h2 id="hints-title">Hints</h2>
+          <p>Hints are free. The streak clock keeps running.</p>
+          <button type="button" id="hint" class="hint" aria-expanded="false" aria-controls="hint-text">Show puzzle hint</button>
+          <p id="hint-text" class="hint-text" hidden></p>
+          <p id="word-hints-label" class="hint-label">Second hint by word</p>
+          <div id="word-hints" class="word-hints" role="group" aria-labelledby="word-hints-label"></div>
+          <p id="word-hint-text" class="hint-text" hidden></p>
         </section>
         <details class="card history">
           <summary>Print tray</summary>
@@ -89,6 +111,7 @@
     <div class="word-row">
       <div class="tiles" role="img"></div>
       <div class="clue">
+        <span class="word-label eyebrow" aria-hidden="true"></span>
         <p class="clue-text"></p>
       </div>
     </div>
